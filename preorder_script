@@ -1,0 +1,49 @@
+import datetime
+import time
+from playwright.sync_api import sync_playwright
+
+DROP_TIME = "12:00:00:000000"
+
+def wait_until_drop():
+    while True:
+        now = datetime.datetime.now().strftime("%H:%M:%S")
+        if now >= DROP_TIME:
+            break
+        time.sleep(0.005)
+
+def main():
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=False)
+        context = browser.new_context()
+        page = context.new_page()
+
+        page.goto("https://www.hotplate.com/akpizza")
+
+        wait_until_drop()
+        for _ in range(300):
+            if page.locator("text=Click to Order").is_visible():
+                page.click("text=Click to Order")
+                break
+        page.reload()
+        time.sleep(0.01)
+
+        page.wait_for_url("**/akpizza/**", timeout=15000)
+
+        # PIZZA #1 — with Nduja add‑on
+        page.click("text=POTATO") 
+        time.sleep(0.15)
+        print(page.locator("text=Nduja").all_text_contents())
+        page.locator("text=Nduja").first.click()
+        page.click("text=Add to Cart")
+        page.locator(".c-byTZXZ").click()
+
+        # PIZZA #2 — different pizza
+        page.click("text=PEPPERONI") 
+        page.click("text=Add to Cart")
+        page.locator(".c-byTZXZ").click()
+
+        # CHECKOUT
+        page.click("text=Checkout")
+
+if __name__ == "__main__":
+    main()
